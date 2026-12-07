@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#3a2414">
+<title>Sheriff's Office · Pawns &amp; Pistols</title>
+<style>
+  :root {
+    --wood: #3a2414; --wood2: #4e3019; --paper: #f1e3c4; --paper2: #e6d2a8; --ink: #33200f;
+    --faded: #6b5238; --red: #9c2016; --green: #3d6b2a; --gold: #c99a3e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--ink);
+    font: 16px/1.4 Georgia, "Times New Roman", serif;
+    background: repeating-linear-gradient(0deg, var(--wood) 0 38px, #2f1d10 38px 40px, var(--wood2) 40px 78px, #2f1d10 78px 80px);
+    padding: env(safe-area-inset-top) 12px calc(24px + env(safe-area-inset-bottom));
+  }
+  .card {
+    max-width: 680px; margin: 14px auto; background: var(--paper); border-radius: 6px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.5), inset 0 0 40px rgba(120,80,30,.25); padding: 16px 16px 18px;
+  }
+  h1 { font-size: 30px; margin: 4px 0 0; text-align: center; letter-spacing: 1px; color: var(--red); }
+  .sub { text-align: center; color: var(--faded); margin: 0 0 6px; font-style: italic; }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  label { display: block; font-weight: bold; margin: 10px 0 4px; }
+  input, select {
+    width: 100%; font: inherit; padding: 11px 12px; border: 2px solid #b89a6a; border-radius: 6px;
+    background: #fffaf0; color: var(--ink);
+  }
+  button {
+    font: bold 16px Georgia, serif; color: #fff4dc; background: linear-gradient(#7a4b26, #5a3418);
+    border: 2px solid #2f1a0c; border-radius: 6px; padding: 11px 14px; cursor: pointer; min-height: 44px;
+  }
+  button:active { transform: translateY(1px); filter: brightness(.9); }
+  button.red { background: linear-gradient(#b0291d, #7e1a12); }
+  button.green { background: linear-gradient(#4f8737, #335a22); }
+  button.plain { background: none; color: var(--ink); border-color: #b89a6a; }
+  button[disabled] { opacity: .5; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row > * { flex: 1; }
+  .msg { margin-top: 10px; min-height: 1.2em; color: var(--red); }
+  .ok { color: var(--green); }
+  .hidden { display: none !important; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .pill { display: inline-block; font-size: 13px; padding: 2px 8px; border-radius: 10px; margin: 2px 4px 0 0; color: #fff; }
+  .pill.ban { background: var(--red); } .pill.white { background: var(--green); } .pill.new { background: var(--gold); color: var(--ink); }
+  .pill.mute { background: #b5651d; } .pill.warn { background: #e8c872; color: var(--ink); }
+  .player { border-top: 1px dashed #b89a6a; padding: 12px 0 10px; }
+  .player:first-child { border-top: 0; }
+  .pname { font-size: 19px; font-weight: bold; }
+  .ptag { font-family: Menlo, monospace; color: var(--faded); }
+  .meta { color: var(--faded); font-size: 14px; }
+  .reason { font-size: 14px; color: var(--red); }
+  .actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .actions button { flex: 1; padding: 8px 10px; font-size: 15px; }
+  .banbox, .mutebox { margin-top: 8px; padding: 10px; background: var(--paper2); border-radius: 6px; }
+  .count { color: var(--faded); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>SHERIFF'S OFFICE</h1>
+  <p class="sub">Pawns &amp; Pistols · admin console</p>
+</div>
+
+<!-- Set up: first time only -->
+<div id="setup" class="card hidden">
+  <h2>Pick an admin passcode</h2>
+  <p>This is the first time the console has been opened. Choose a passcode (8 or more characters).
+     Only you should know it: anyone with it can ban players. It can only be set once.</p>
+  <label for="setup1">Passcode</label><input id="setup1" type="password" autocomplete="new-password">
+  <label for="setup2">Same again</label><input id="setup2" type="password" autocomplete="new-password">
+  <div class="row" style="margin-top:12px"><button id="setupBtn">Set passcode</button></div>
+  <div id="setupMsg" class="msg"></div>
+</div>
+
+<!-- Log in -->
+<div id="login" class="card hidden">
+  <h2>Show your badge</h2>
+  <label for="pass">Admin passcode</label><input id="pass" type="password" autocomplete="current-password">
+  <label style="font-weight:normal"><input id="remember" type="checkbox" style="width:auto"> Remember on this phone</label>
+  <div class="row" style="margin-top:12px"><button id="loginBtn">Open the office</button></div>
+  <div id="loginMsg" class="msg"></div>
+</div>
+
+<!-- The office -->
+<div id="office" class="hidden">
+  <div class="card">
+    <div class="switch">
+      <div><h2 style="margin:0">Whitelist</h2>
+        <div id="wlText" class="meta"></div></div>
+      <button id="wlBtn">…</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <input id="search" type="search" placeholder="Search name or ID">
+      <button id="refresh" class="plain" style="flex:0 0 auto">Refresh</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <select id="filter">
+        <option value="all">Everyone</option>
+        <option value="banned">Banned</option>
+        <option value="white">On the whitelist</option>
+        <option value="muted">Muted</option>
+        <option value="warned">Has warnings</option>
+      </select>
+      <button id="logout" class="plain" style="flex:0 0 auto">Lock</button>
+    </div>
+    <div id="count" class="count" style="margin-top:8px"></div>
+  </div>
+  <div class="card"><div id="players"></div></div>
+</div>
+
+<div id="status" class="card hidden"><div id="statusText" style="white-space:pre-line"></div></div>
+
+<script>
+"use strict";
+// The game's Unity project. It isn't secret: it's in every copy of the game. The passcode is the lock.
+const PROJECT = "159edacc-eaf5-4583-83c3-b447b5c09cc4";
+const MODULE = "NameRegistry";
+const AUTH = "https://player-auth.services.api.unity.com/v1/authentication";
+const CODE = `https://cloud-code.services.api.unity.com/v1/projects/${PROJECT}/modules/${MODULE}/`;
+
+const $ = id => document.getElementById(id);
+
+// Anything that goes wrong shows on the screen, instead of leaving it stuck.
+window.addEventListener("error", e => status("Something went wrong: " + (e.message || e.error) + "\nReload the page to try again."));
+window.addEventListener("unhandledrejection", e => status("Something went wrong: " + (e.reason && e.reason.message || e.reason) + "\nReload the page to try again."));
+
+// Storage can be switched off (some private-browsing modes): then nothing is remembered, but the page still works.
+const store = {
+  get: (k, persist) => { try { return (persist ? localStorage : sessionStorage).getItem(k); } catch { return null; } },
+  set: (k, v, persist) => { try { (persist ? localStorage : sessionStorage).setItem(k, v); } catch {} },
+  del: k => { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch {} },
+};
+
+// A server call that takes too long gives up with a message, instead of spinning forever.
+async function fetchTimed(url, options, seconds) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), (seconds || 25) * 1000);
+  try { return await fetch(url, Object.assign({ signal: ctl.signal }, options)); }
+  catch (e) { throw new Error(e.name === "AbortError" ? "The game servers took too long to answer." : "Couldn't reach the game servers (" + e.message + ")."); }
+  finally { clearTimeout(timer); }
+}
+let token = null, tokenUntil = 0, passcode = null, state = null;
+
+// ---------------------------------------------------------------- talking to the servers
+
+async function signIn() {
+  if (token && Date.now() < tokenUntil) return token;
+  const saved = store.get("sheriff.session", true);
+  let res = null;
+  if (saved) {
+    res = await fetchTimed(`${AUTH}/session-token`, { method: "POST", headers: { "ProjectId": PROJECT, "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionToken: saved }) });
+    if (!res.ok) res = null;
+  }
+  if (!res) res = await fetchTimed(`${AUTH}/anonymous`, { method: "POST", headers: { "ProjectId": PROJECT, "Content-Type": "application/json" }, body: "{}" });
+  if (!res.ok) throw new Error("Couldn't sign in to the game servers (" + res.status + ")");
+  const a = await res.json();
+  store.set("sheriff.session", a.sessionToken, true);
+  token = a.idToken; tokenUntil = Date.now() + (a.expiresIn - 120) * 1000;
+  return token;
+}
+
+async function call(fn, params) {
+  const t = await signIn();
+  const res = await fetchTimed(CODE + fn, { method: "POST", headers: { "Authorization": "Bearer " + t, "Content-Type": "application/json" },
+    body: JSON.stringify({ params: params || {} }) });
+  if (res.status === 429) throw new Error("Too many requests. Wait a moment.");
+  if (!res.ok) throw new Error("The server said " + res.status);
+  const body = await res.json();
+  return JSON.parse(body.output);
+}
+
+const ERRORS = {
+  "wrong-passcode": "That's not the passcode.",
+  "locked": "Too many wrong tries. The office is locked for 15 minutes.",
+  "too-short": "The passcode needs 8 or more characters.",
+  "already-set": "A passcode has already been set.",
+  "no-such-player": "No player has that ID.",
+  "not-set-up": "No passcode has been set yet.",
+};
+const explain = e => ERRORS[e] || e;
+
+// ---------------------------------------------------------------- screens
+
+function show(id) {
+  for (const s of ["setup", "login", "office", "status"]) $(s).classList.toggle("hidden", s !== id);
+}
+function status(text) { $("statusText").textContent = text; show("status"); }
+
+async function start() {
+  status("Riding into town… (the first visit can take a few seconds)");
+  try {
+    passcode = store.get("sheriff.pass", true) || store.get("sheriff.pass", false);
+    const r = await call("AdminState", { passcode: passcode || "" });
+    if (r.ok) { state = r; show("office"); render(); return; }
+    if (r.error === "not-set-up") { show("setup"); return; }
+    if (passcode) forget();
+    show("login");
+    if (r.error === "locked") $("loginMsg").textContent = explain(r.error);
+  } catch (e) { status(e.message + "\nCheck your connection and reload."); }
+}
+
+function forget() {
+  passcode = null; store.del("sheriff.pass");
+}
+
+$("setupBtn").onclick = async () => {
+  const a = $("setup1").value, b = $("setup2").value;
+  if (a !== b) { $("setupMsg").textContent = "The two don't match."; return; }
+  if (a.length < 8) { $("setupMsg").textContent = explain("too-short"); return; }
+  $("setupBtn").disabled = true;
+  try {
+    const r = await call("AdminSetup", { passcode: a });
+    if (!r.ok) { $("setupMsg").textContent = explain(r.error); return; }
+    passcode = a; store.set("sheriff.pass", a, false);
+    await reload(); show("office");
+  } catch (e) { $("setupMsg").textContent = e.message; }
+  finally { $("setupBtn").disabled = false; }
+};
+
+$("loginBtn").onclick = async () => {
+  const p = $("pass").value;
+  $("loginBtn").disabled = true; $("loginMsg").textContent = "";
+  try {
+    const r = await call("AdminState", { passcode: p });
+    if (!r.ok) { $("loginMsg").textContent = explain(r.error); return; }
+    passcode = p;
+    store.set("sheriff.pass", p, $("remember").checked);
+    state = r; $("pass").value = ""; show("office"); render();
+  } catch (e) { $("loginMsg").textContent = e.message; }
+  finally { $("loginBtn").disabled = false; }
+};
+$("pass").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+$("logout").onclick = () => { forget(); state = null; show("login"); };
+
+async function reload() {
+  const r = await call("AdminState", { passcode });
+  if (!r.ok) { forget(); show("login"); $("loginMsg").textContent = explain(r.error); return false; }
+  state = r; render(); return true;
+}
+$("refresh").onclick = () => reload().catch(e => alert(e.message));
+$("search").oninput = render;
+$("filter").onchange = render;
+
+$("wlBtn").onclick = async () => {
+  const on = !state.whitelist;
+  if (on && !confirm("Turn the whitelist ON?\nOnly players you've put on the list will be able to play online.")) return;
+  await act("AdminSetWhitelist", { on });
+};
+
+async function act(fn, params) {
+  try {
+    const r = await call(fn, Object.assign({ passcode }, params));
+    if (!r.ok) { alert(explain(r.error)); if (r.error === "wrong-passcode" || r.error === "locked") { forget(); show("login"); } return; }
+    await reload();
+  } catch (e) { alert(e.message); }
+}
+
+// ---------------------------------------------------------------- the list
+
+const pretty = t => t && t.length === 6 ? "#" + t.slice(0, 3) + "-" + t.slice(3) : "#" + (t || "");
+const squash = s => (s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const esc = s => (s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function ago(t) {
+  const s = state.now - t;
+  if (s < 90) return "just now";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " days ago";
+}
+const banned = p => p.banUntil === -1 || p.banUntil > state.now;
+function banText(p) {
+  if (p.banUntil === -1) return "Banned for good";
+  return "Banned until " + new Date(p.banUntil * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+const muted = p => p.muteUntil === -1 || p.muteUntil > state.now;
+function muteText(p) {
+  if (p.muteUntil === -1) return "Muted for good";
+  return "Muted until " + new Date(p.muteUntil * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+function warnText(p) {
+  const w = p.warnings || 0, s = p.strikes || 0;
+  return `${w} warning${w === 1 ? "" : "s"}` + (s ? ` · ${s} auto-mute${s === 1 ? "" : "s"}` : "");
+}
+
+function render() {
+  if (!state) return;
+  $("wlText").textContent = state.whitelist ? "ON: only players on the list can play online." : "OFF: everyone who isn't banned can play online.";
+  $("wlBtn").textContent = state.whitelist ? "Turn off" : "Turn on";
+  $("wlBtn").className = state.whitelist ? "green" : "";
+
+  const q = squash($("search").value), f = $("filter").value;
+  const list = state.players.filter(p =>
+    (!q || squash(p.name).includes(q) || p.tag.includes(q)) &&
+    (f === "all" || f === "banned" && banned(p) || f === "white" && p.white ||
+     f === "muted" && muted(p) || f === "warned" && ((p.warnings || 0) > 0 || (p.strikes || 0) > 0)));
+  $("count").textContent = `${list.length} of ${state.players.length} player${state.players.length === 1 ? "" : "s"}`;
+
+  $("players").innerHTML = list.length ? list.map(p => `
+    <div class="player" data-tag="${esc(p.tag)}">
+      <div class="pname">${esc(p.name || "(no name yet)")} <span class="ptag">${pretty(p.tag)}</span></div>
+      <div>${banned(p) ? `<span class="pill ban">${esc(banText(p))}</span>` : ""}${p.white ? `<span class="pill white">Whitelisted</span>` : ""}${muted(p) ? `<span class="pill mute">${esc(muteText(p))}</span>` : ""}${(p.warnings || p.strikes) ? `<span class="pill warn">${warnText(p)}</span>` : ""}${state.now - p.joined < 86400 ? `<span class="pill new">New</span>` : ""}</div>
+      ${banned(p) && p.banReason ? `<div class="reason">Ban reason: ${esc(p.banReason)}</div>` : ""}
+      ${muted(p) && p.muteReason ? `<div class="reason">Mute reason: ${esc(p.muteReason)}</div>` : ""}
+      <div class="meta">Voice chat: ${warnText(p)}</div>
+      <div class="meta">Last online ${ago(p.seen)}</div>
+      <div class="actions">
+        ${banned(p) ? `<button class="green" data-do="unban">Unban</button>` : `<button class="red" data-do="ban">Ban…</button>`}
+        ${p.white ? `<button class="plain" data-do="unwhite">Off whitelist</button>` : `<button class="plain" data-do="white">Whitelist</button>`}
+      </div>
+      <div class="actions">
+        ${muted(p) ? `<button class="green" data-do="unmute">Unmute</button>` : `<button class="red" data-do="mute">Mute…</button>`}
+        ${(p.warnings || p.strikes) ? `<button class="plain" data-do="clearwarn">Clear warnings</button>` : ""}
+      </div>
+      <div class="mutebox hidden">
+        <label>Mute in voice chat for</label>
+        <select class="mdur">
+          <option value="1">1 hour</option><option value="24" selected>1 day</option><option value="168">1 week</option>
+          <option value="720">30 days</option><option value="0">For good</option>
+        </select>
+        <label>Reason (they'll see it)</label><input class="mwhy" maxlength="120" placeholder="Optional">
+        <div class="actions"><button class="red" data-do="confirmmute">Mute ${esc(p.name || pretty(p.tag))}</button><button class="plain" data-do="cancel">Cancel</button></div>
+      </div>
+      <div class="banbox hidden">
+        <label>How long</label>
+        <select class="dur">
+          <option value="1">1 hour</option><option value="24" selected>1 day</option><option value="168">1 week</option>
+          <option value="720">30 days</option><option value="0">For good</option>
+        </select>
+        <label>Reason (they'll see it)</label><input class="why" maxlength="120" placeholder="Optional">
+        <div class="actions"><button class="red" data-do="confirmban">Ban ${esc(p.name || pretty(p.tag))}</button><button class="plain" data-do="cancel">Cancel</button></div>
+      </div>
+    </div>`).join("") : `<p class="meta">Nobody matches.</p>`;
+}
+
+$("players").onclick = e => {
+  const b = e.target.closest("button[data-do]"); if (!b) return;
+  const card = b.closest(".player"), tag = card.dataset.tag, box = card.querySelector(".banbox"), mbox = card.querySelector(".mutebox");
+  switch (b.dataset.do) {
+    case "ban": mbox.classList.add("hidden"); box.classList.remove("hidden"); break;
+    case "mute": box.classList.add("hidden"); mbox.classList.remove("hidden"); break;
+    case "cancel": box.classList.add("hidden"); mbox.classList.add("hidden"); break;
+    case "confirmmute": act("AdminMute", { tag, hours: parseInt(mbox.querySelector(".mdur").value, 10), reason: mbox.querySelector(".mwhy").value }); break;
+    case "unmute": act("AdminUnmute", { tag }); break;
+    case "clearwarn": if (confirm("Clear this player's warnings and auto-mute history?")) act("AdminClearWarnings", { tag }); break;
+    case "confirmban": act("AdminBan", { tag, hours: parseInt(box.querySelector(".dur").value, 10), reason: box.querySelector(".why").value }); break;
+    case "unban": act("AdminUnban", { tag }); break;
+    case "white": act("AdminWhitelistPlayer", { tag, on: true }); break;
+    case "unwhite": act("AdminWhitelistPlayer", { tag, on: false }); break;
+  }
+};
+
+start();
+</script>
+</body>
+</html>
